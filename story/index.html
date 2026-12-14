@@ -156,11 +156,11 @@ button,a{font:inherit;color:inherit}
   <div class="date"><span>Sunday</span><b>20</b><span>December 2026</span></div>
   <p class="time">at ten o’clock in the morning</p>
   <p class="where">Jeevathaneer Jebaveedu<br>Kokilambal Street, Kalyana Puram<br>Ambattur – 600053</p>
-  <p class="lunch">Blessings followed by lunch at<br>Copper Kitchen, Anna Nagar</p>
+  <p class="lunch">Blessings followed by lunch at<br>Copper Kitchen, Mogappair</p>
   <div id="count"></div>
   <div class="links">
    <a class="btn main" href="https://www.google.com/maps/search/?api=1&query=Kokilambal+Street+Kalyana+Puram+Ambattur+Chennai+600053" target="_blank" rel="noopener">Directions</a>
-   <a class="btn" href="https://www.google.com/maps/search/?api=1&query=Copper+Kitchen+Anna+Nagar+Chennai" target="_blank" rel="noopener">Lunch venue</a>
+   <a class="btn" href="https://www.google.com/maps/search/?api=1&query=Copper+Kitchen+Mogappair+Chennai" target="_blank" rel="noopener">Lunch venue</a>
    <a class="btn" id="cal" target="_blank" rel="noopener">Save the date</a>
    <button class="btn" id="replay">Replay</button>
   </div>
@@ -214,7 +214,7 @@ function tick(){const d=when-new Date();
  if(d<=0){cnt.className='over';cnt.textContent=d>-8*36e5?'The celebration is today!':'Thank you for celebrating with us';return}
  [d/864e5,d%864e5/36e5,d%36e5/6e4,d%6e4/1e3].forEach((v,i)=>cells[i].textContent=String(Math.floor(v)).padStart(2,'0'))}
 tick();setInterval(tick,1000);
-$('cal').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Maxton Adriel – Naming Ceremony')+'&dates=20261220T043000Z/20261220T083000Z&details='+encodeURIComponent('Blessings followed by lunch at Copper Kitchen, Anna Nagar')+'&location='+encodeURIComponent('Jeevathaneer Jebaveedu, Kokilambal Street, Kalyana Puram, Ambattur – 600053');
+$('cal').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Maxton Adriel – Naming Ceremony')+'&dates=20261220T043000Z/20261220T083000Z&details='+encodeURIComponent('Blessings followed by lunch at Copper Kitchen, Mogappair')+'&location='+encodeURIComponent('Jeevathaneer Jebaveedu, Kokilambal Street, Kalyana Puram, Ambattur – 600053');
 
 /* gentle music, generated in the browser */
 let ac=null,master,dry,rev,padF,nextT=0,bar=0,muted=false;
