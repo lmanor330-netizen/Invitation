@@ -26,6 +26,10 @@ button,a{font:inherit;color:inherit}
 .ctl{position:fixed;top:max(14px,env(safe-area-inset-top));z-index:9;min-height:44px;min-width:44px;padding:0 16px;border-radius:99px;border:1px solid rgba(227,192,138,.45);background:rgba(42,9,17,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--gold);cursor:pointer;font:600 13px/1 var(--ui);letter-spacing:.06em;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .6s}
 .ctl[hidden]{display:none}
 #snd{right:14px}#skip{left:14px}
+#tapnext{position:fixed;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));margin:0;text-align:center;z-index:9;font:600 13px/1 var(--ui);letter-spacing:.06em;color:rgba(246,227,192,.7);pointer-events:none;animation:fade 2.4s ease-in-out infinite}
+#tapnext[hidden]{display:none}
+@keyframes fade{50%{opacity:.35}}
+#names,#fam{cursor:pointer}
 .ctl:focus-visible,.btn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 #snd svg{width:18px;height:18px}
 
@@ -113,6 +117,7 @@ button,a{font:inherit;color:inherit}
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
 <button class="ctl" id="skip" hidden>Skip</button>
+<p id="tapnext" hidden>Tap anywhere to continue</p>
 <button class="ctl" id="snd" hidden aria-label="Mute music" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path id="slash" d="M3 3l18 18" opacity="0"/></svg><span>Music</span></button>
 
 <section class="sc on" id="intro">
@@ -151,10 +156,11 @@ button,a{font:inherit;color:inherit}
   <div class="date"><span>Sunday</span><b>20</b><span>December 2026</span></div>
   <p class="time">at ten o’clock in the morning</p>
   <p class="where">Jeevathaneer Jebaveedu<br>Kokilambal Street, Kalyana Puram<br>Ambattur – 600053</p>
-  <p class="lunch">Blessings followed by lunch at<br>Black Pearl Restaurant, Anna Nagar</p>
+  <p class="lunch">Blessings followed by lunch at<br>Copper Kitchen, Anna Nagar</p>
   <div id="count"></div>
   <div class="links">
    <a class="btn main" href="https://www.google.com/maps/search/?api=1&query=Kokilambal+Street+Kalyana+Puram+Ambattur+Chennai+600053" target="_blank" rel="noopener">Directions</a>
+   <a class="btn" href="https://www.google.com/maps/search/?api=1&query=Copper+Kitchen+Anna+Nagar+Chennai" target="_blank" rel="noopener">Lunch venue</a>
    <a class="btn" id="cal" target="_blank" rel="noopener">Save the date</a>
    <button class="btn" id="replay">Replay</button>
   </div>
@@ -171,28 +177,31 @@ const nm=$('nm'),names=$('names'),cap=$('cap');
 let timers=[];
 const later=(f,ms)=>timers.push(setTimeout(f,reduce?Math.min(ms,ms*.5):ms));
 const clear=()=>{timers.forEach(clearTimeout);timers=[]};
-function show(id){scenes.forEach(s=>s.classList.toggle('on',s.id===id));$('skip').hidden=!(id==='names'||id==='fam')}
+function show(id){scenes.forEach(s=>s.classList.toggle('on',s.id===id));$('skip').hidden=$('tapnext').hidden=!(id==='names'||id==='fam')}
 
 /* measure letter groups in em so widths survive resizing */
 function measure(){const fs=parseFloat(getComputedStyle(nm).fontSize);
  nm.querySelectorAll('.g').forEach(g=>{g.style.transition='none';g.style.width='auto';g.style.setProperty('--w',(g.getBoundingClientRect().width/fs)+'em');g.style.width='';void g.offsetWidth;g.style.transition=''})}
 
-function setCap(text,tag){cap.classList.add('hide');later(()=>{cap.textContent=text;cap.classList.toggle('tag',!!tag);cap.classList.remove('hide')},700)}
+let capT=0;
+function setCap(text,tag){cap.classList.add('hide');clearTimeout(capT);capT=setTimeout(()=>{cap.textContent=text;cap.classList.toggle('tag',!!tag);cap.classList.remove('hide')},reduce?0:600)}
+/* the story as steps: each runs on its own timer, or at once on a tap */
+const steps=[
+ [()=>{names.classList.add('show');setCap('Our names')},4200],
+ [()=>names.classList.add('show','hl'),2200],
+ [()=>{names.classList.add('show','hl','cut');setCap('Two hearts, one love')},3200],
+ [()=>{const r=nm.querySelector('.heart').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,90,3);names.classList.add('show','hl','cut','grow');setCap('A little of us, a lifetime of love.',true);later(()=>names.classList.add('done'),1400)},6000],
+ [()=>{show('fam');magic=true;later(()=>{const r=document.querySelector('.stage').getBoundingClientRect();for(let i=0;i<5;i++)setTimeout(()=>burst(r.left+r.width*(.2+Math.random()*.6),r.top+r.height*(.1+Math.random()*.4),50,2.4),i*500)},2700)},8700],
+ [()=>details(),0]];
+let step=-1,lastStep=0;
+function next(tap){if(step>=steps.length-1||tap===true&&performance.now()-lastStep<700)return;clear();step++;lastStep=performance.now();const [run,wait]=steps[step];run();if(wait)later(next,wait)}
+function story(){clear();step=-1;magic=false;names.className='sc';cap.className='hide';cap.textContent='';
+ show('names');measure();later(next,600)}
+function details(){clear();step=steps.length-1;magic=false;show('det');later(()=>{const r=$('det').querySelector('h1').getBoundingClientRect();burst(r.left+r.width/2,r.top,80,3)},1400)}
+addEventListener('click',e=>{if(e.target.closest('a,button')||step<0&&!$('names').classList.contains('on'))return;if($('names').classList.contains('on')||$('fam').classList.contains('on'))next(true)});
+addEventListener('keydown',e=>{if((e.key==='ArrowRight'||e.key===' ')&&!e.target.closest('a,button'))next(true)});
 
-function story(){clear();names.className='sc';cap.className='hide';cap.textContent='';
- show('names');measure();
- later(()=>names.classList.add('show'),600);
- later(()=>setCap('Our names'),1700);
- later(()=>names.classList.add('hl'),4000);
- later(()=>{names.classList.add('cut');setCap('Two hearts, one love')},5600);
- later(()=>{const r=nm.querySelector('.heart').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,90,3);names.classList.add('grow');setCap('A little of us, a lifetime of love.',true)},8800);
- later(()=>names.classList.add('done'),10200);
- later(()=>{show('fam');magic=true},14800);
- later(()=>{const r=document.querySelector('.stage').getBoundingClientRect();for(let i=0;i<5;i++)setTimeout(()=>burst(r.left+r.width*(.2+Math.random()*.6),r.top+r.height*(.1+Math.random()*.4),50,2.4),i*500)},17500);
- later(details,23500)}
-function details(){clear();magic=false;show('det');later(()=>{const r=$('det').querySelector('h1').getBoundingClientRect();burst(r.left+r.width/2,r.top,80,3)},1400)}
-
-$('begin').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,100,3.4);startAudio();$('snd').hidden=false;story()};
+$('begin').onclick=e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,100,3.4);startAudio();$('snd').hidden=false;story()};
 $('skip').onclick=details;
 $('replay').onclick=()=>{$('det').scrollTop=0;story()};
 addEventListener('resize',()=>{size();measure()});
@@ -205,7 +214,7 @@ function tick(){const d=when-new Date();
  if(d<=0){cnt.className='over';cnt.textContent=d>-8*36e5?'The celebration is today!':'Thank you for celebrating with us';return}
  [d/864e5,d%864e5/36e5,d%36e5/6e4,d%6e4/1e3].forEach((v,i)=>cells[i].textContent=String(Math.floor(v)).padStart(2,'0'))}
 tick();setInterval(tick,1000);
-$('cal').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Maxton Adriel – Naming Ceremony')+'&dates=20261220T043000Z/20261220T083000Z&details='+encodeURIComponent('Blessings followed by lunch at Black Pearl Restaurant, Anna Nagar')+'&location='+encodeURIComponent('Jeevathaneer Jebaveedu, Kokilambal Street, Kalyana Puram, Ambattur – 600053');
+$('cal').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Maxton Adriel – Naming Ceremony')+'&dates=20261220T043000Z/20261220T083000Z&details='+encodeURIComponent('Blessings followed by lunch at Copper Kitchen, Anna Nagar')+'&location='+encodeURIComponent('Jeevathaneer Jebaveedu, Kokilambal Street, Kalyana Puram, Ambattur – 600053');
 
 /* gentle music, generated in the browser */
 let ac=null,master,dry,rev,padF,nextT=0,bar=0,muted=false;
