@@ -266,27 +266,36 @@ $('cal').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text=
 /* gentle music, generated in the browser */
 let ac=null,master,dry,rev,padF,nextT=0,bar=0,muted=false;
 const mtof=m=>440*2**((m-69)/12);
-const prog=[[48,55,60,64],[45,52,57,60],[41,48,53,57],[43,50,55,62]];
-const BAR=4;
+/* an original lullaby waltz in F major, 3/4 time */
+const BEAT=.78,BAR=BEAT*3;
+const CH={F:[41,[57,60,65]],Dm:[38,[57,62,65]],Bb:[46,[58,62,65]],C:[48,[55,60,64]],Am:[45,[57,60,64]]};
+const SONG=[
+ ['F',[[72,1],[77,1],[81,1]]],['Dm',[[81,2],[79,1]]],['Bb',[[77,1],[74,1],[77,1]]],['C',[[76,2],[72,1]]],
+ ['F',[[72,1],[77,1],[81,1]]],['Am',[[84,2],[81,1]]],['Bb',[[82,1],[81,1],[79,1]]],['C',[[79,3]]],
+ ['Dm',[[81,1],[82,1],[81,1]]],['Bb',[[77,2],[74,1]]],['F',[[72,1],[77,1],[81,1]]],['C',[[79,3]]],
+ ['Dm',[[74,1],[77,1],[81,1]]],['Bb',[[82,1.5],[81,.5],[79,1]]],['C',[[76,1],[79,1],[76,1]]],['F',[[77,3]]]];
 function startAudio(){if(ac)return;try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
- master=ac.createGain();master.gain.setValueAtTime(0,ac.currentTime);master.gain.linearRampToValueAtTime(.6,ac.currentTime+4);master.connect(ac.destination);
- rev=ac.createConvolver();const len=ac.sampleRate*3.5|0,buf=ac.createBuffer(2,len,ac.sampleRate);
- for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
- rev.buffer=buf;const wet=ac.createGain();wet.gain.value=.5;rev.connect(wet);wet.connect(master);
- dry=ac.createGain();dry.gain.value=.55;dry.connect(master);
- padF=ac.createBiquadFilter();padF.type='lowpass';padF.frequency.value=900;padF.connect(dry);padF.connect(rev);
- nextT=ac.currentTime+.2;setInterval(schedule,250);schedule()}
-function pad(f,t,dur){const o=ac.createOscillator(),e=ac.createGain();o.type='sine';o.frequency.value=f;o.detune.value=(Math.random()-.5)*8;
- e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.045,t+1.4);e.gain.setValueAtTime(.045,t+dur-.6);e.gain.linearRampToValueAtTime(0,t+dur+1.6);
- o.connect(e);e.connect(padF);o.start(t);o.stop(t+dur+1.7)}
-function bell(f,t,g){for(const [m,gg] of [[1,1],[2,.25],[3,.08]]){const o=ac.createOscillator(),e=ac.createGain();o.type='sine';o.frequency.value=f*m;
- e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g*gg,t+.012);e.gain.exponentialRampToValueAtTime(.0001,t+2.4/m);
- o.connect(e);e.connect(dry);e.connect(rev);o.start(t);o.stop(t+2.5)}}
-function schedule(){if(!ac)return;while(nextT<ac.currentTime+1.2){const ch=prog[bar%4];
- ch.slice(0,3).forEach(n=>pad(mtof(n),nextT,BAR));
- const pat=[[0,0],[.5,2],[1,1],[1.5,3],[2.5,2],[3,1]];
- if(bar>0)pat.forEach(([s,i])=>bell(mtof(ch[i]+24),nextT+s,.05+Math.random()*.02));
- if(bar%2===1)bell(mtof(ch[3]+36),nextT+3.5,.03);
+ master=ac.createGain();master.gain.setValueAtTime(0,ac.currentTime);master.gain.linearRampToValueAtTime(1,ac.currentTime+2.5);master.connect(ac.destination);
+ rev=ac.createConvolver();const len=ac.sampleRate*2.8|0,buf=ac.createBuffer(2,len,ac.sampleRate);
+ for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+ rev.buffer=buf;const wet=ac.createGain();wet.gain.value=.35;rev.connect(wet);wet.connect(master);
+ dry=ac.createGain();dry.gain.value=.8;dry.connect(master);
+ padF=ac.createBiquadFilter();padF.type='lowpass';padF.frequency.value=700;padF.connect(dry);padF.connect(rev);
+ nextT=ac.currentTime+.3;setInterval(schedule,200);schedule()}
+/* soft piano: a few sine partials with a quick attack and a long, gentle fade */
+function piano(m,t,g,len){const f=mtof(m),out=ac.createGain();out.gain.value=g;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(5000,f*6);out.connect(lp);lp.connect(dry);lp.connect(rev);
+ for(const [h,hg,dec] of [[1,1,len],[2,.35,len*.5],[3,.12,len*.3],[4,.05,len*.2]]){const o=ac.createOscillator(),e=ac.createGain();o.type='sine';o.frequency.value=f*h;o.detune.value=h>1?2:0;
+  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(hg,t+.008);e.gain.exponentialRampToValueAtTime(hg*.4,t+.25);e.gain.exponentialRampToValueAtTime(.0001,t+dec);
+  o.connect(e);e.connect(out);o.start(t);o.stop(t+dec+.05)}}
+/* quiet string bed */
+function strings(m,t,dur){for(const d of [-6,6]){const o=ac.createOscillator(),e=ac.createGain();o.type='sawtooth';o.frequency.value=mtof(m);o.detune.value=d;
+ e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.007,t+.9);e.gain.setValueAtTime(.007,t+dur-.2);e.gain.linearRampToValueAtTime(0,t+dur+.8);
+ o.connect(e);e.connect(padF);o.start(t);o.stop(t+dur+.9)}}
+function schedule(){if(!ac)return;while(nextT<ac.currentTime+1.2){const [ch,mel]=SONG[bar<2?0:(bar-2)%SONG.length],[bass,tri]=CH[ch],intro=bar<2;
+ piano(bass,nextT,.16,3);
+ for(const k of [1,2])tri.forEach(n=>piano(n,nextT+k*BEAT,.045,1.4));
+ tri.forEach(n=>strings(n,nextT,BAR));
+ if(!intro){let b=0;for(const [n,d] of mel){piano(n,nextT+b*BEAT+(Math.random()*.012),.13,Math.max(1.8,d*BEAT*1.6));b+=d}}
  nextT+=BAR;bar++}}
 $('snd').onclick=()=>{if(!ac)return;muted=!muted;muted?ac.suspend():ac.resume();
  $('snd').setAttribute('aria-pressed',muted);$('snd').setAttribute('aria-label',muted?'Play music':'Mute music');$('slash').setAttribute('opacity',muted?1:0)};
